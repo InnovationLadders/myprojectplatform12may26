@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useStudents } from '../../hooks/useStudents';
 import { addStudentToProject, getProjectStudents } from '../../lib/firebase';
+import { AvatarDisplay } from '../Common/AvatarDisplay';
 
 interface AddTeamMemberModalProps {
   projectId: string;
@@ -183,10 +184,10 @@ export const AddTeamMemberModal: React.FC<AddTeamMemberModalProps> = ({
                   className="text-blue-600"
                 />
                 
-                <img
-                  src={student.avatar_url || `https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=150`}
-                  alt={student.name}
-                  className="w-12 h-12 rounded-full object-cover"
+                <AvatarDisplay
+                  avatarUrl={student.avatar_url}
+                  userName={student.name}
+                  size="2xl"
                 />
                 
                 <div className="flex-1">

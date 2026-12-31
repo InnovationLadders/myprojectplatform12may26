@@ -5,8 +5,9 @@ import { useAuth } from '../contexts/AuthContext';
 import { useStudents } from '../hooks/useStudents';
 import { useProjects } from '../hooks/useProjects';
 import { getProjectById, getProjectStudents, uploadProjectImage, deleteProjectImage } from '../lib/firebase';
-import { ArrowRight, Save, Plus, X, Calendar, Users, Target, BookOpen, Lightbulb, Upload, FileText, Search, UserPlus, Mail, User, CircleAlert as AlertCircle, Image as ImageIcon, Loader } from 'lucide-react';
+import { ArrowRight, Save, Plus, X, Calendar, Users, Target, BookOpen, Lightbulb, Upload, FileText, Search, UserPlus, Mail, User, CircleAlert as AlertCircle, Loader } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { AvatarDisplay } from '../components/Common/AvatarDisplay';
 
 export const EditProject: React.FC = () => {
   const { t } = useTranslation();
@@ -372,29 +373,30 @@ export const EditProject: React.FC = () => {
                 </label>
                 <div className="flex items-start gap-4">
                   <div className="flex-shrink-0">
-                    {projectImage ? (
-                      <div className="relative w-32 h-32 rounded-xl border-2 border-gray-300 overflow-hidden bg-white">
-                        <img src={projectImage} alt="Project" className="w-full h-full object-cover" />
-                        {!imageUploading && (
-                          <button
-                            type="button"
-                            onClick={handleImageRemove}
-                            className="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        )}
-                        {imageUploading && (
-                          <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-                            <Loader className="w-8 h-8 text-white animate-spin" />
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="w-32 h-32 rounded-xl border-2 border-dashed border-gray-300 flex items-center justify-center bg-gray-50">
-                        <ImageIcon className="w-12 h-12 text-gray-400" />
-                      </div>
-                    )}
+                    <div className="relative w-32 h-32 rounded-xl border-2 border-gray-300 overflow-hidden bg-white">
+                      <img
+                        src={projectImage || '/ProjectImage1.jpg'}
+                        alt="Project"
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.src = '/ProjectImage1.jpg';
+                        }}
+                      />
+                      {projectImage && !imageUploading && (
+                        <button
+                          type="button"
+                          onClick={handleImageRemove}
+                          className="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                      {imageUploading && (
+                        <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+                          <Loader className="w-8 h-8 text-white animate-spin" />
+                        </div>
+                      )}
+                    </div>
                   </div>
                   <div className="flex-1 space-y-3">
                     <label
@@ -820,10 +822,10 @@ export const EditProject: React.FC = () => {
                       className="text-blue-600"
                     />
                     
-                    <img
-                      src={student.avatar_url || `https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=150`}
-                      alt={student.name}
-                      className="w-12 h-12 rounded-full object-cover"
+                    <AvatarDisplay
+                      avatarUrl={student.avatar_url}
+                      userName={student.name}
+                      size="2xl"
                     />
                     
                     <div className="flex-1">

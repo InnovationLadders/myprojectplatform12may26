@@ -16,6 +16,7 @@ import { EvaluationSummary } from '../components/ProjectEvaluation/EvaluationSum
 import { useTranslation } from 'react-i18next';
 import { useProjectEvaluation } from '../hooks/useProjectEvaluation';
 import { AddResourceModal } from '../components/ProjectDetails/AddResourceModal';
+import { AvatarDisplay } from '../components/Common/AvatarDisplay';
 import GanttChart from '../components/ProjectTasks/GanttChart';
 import SubmitToEntrepreneurshipModal from '../components/Entrepreneurship/SubmitToEntrepreneurshipModal';
 import SubmitToIntellectualPropertyModal from '../components/IntellectualProperty/SubmitToIntellectualPropertyModal';
@@ -412,19 +413,17 @@ const ProjectDetails: React.FC = () => {
         className="bg-white rounded-2xl shadow-lg p-6"
       >
         {/* Project Cover Image */}
-        {project.image_url && (
-          <div className="relative w-full h-48 md:h-64 rounded-xl overflow-hidden mb-6 bg-gray-100">
-            <img
-              src={project.image_url}
-              alt={project.title}
-              className="w-full h-full object-cover"
-              onError={(e) => {
-                const target = e.target as HTMLImageElement;
-                target.style.display = 'none';
-              }}
-            />
-          </div>
-        )}
+        <div className="relative w-full h-48 md:h-64 rounded-xl overflow-hidden mb-6 bg-gray-100">
+          <img
+            src={project.image_url || '/ProjectImage1.jpg'}
+            alt={project.title}
+            className="w-full h-full object-cover"
+            onError={(e) => {
+              const target = e.target as HTMLImageElement;
+              target.src = '/ProjectImage1.jpg';
+            }}
+          />
+        </div>
 
         <div className="flex flex-col gap-4 mb-6">
           <div className="flex items-center gap-2 md:gap-4">
@@ -840,10 +839,11 @@ const ProjectDetails: React.FC = () => {
                       </button>
                     )}
                     <div className="flex items-center gap-2 md:gap-3">
-                      <img
-                        src={studentRecord.student?.avatar_url || "https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=150"}
-                        alt={studentRecord.student?.name || "طالب"}
-                        className="w-10 h-10 md:w-12 md:h-12 rounded-full object-cover flex-shrink-0"
+                      <AvatarDisplay
+                        avatarUrl={studentRecord.student?.avatar_url}
+                        userName={studentRecord.student?.name || 'طالب'}
+                        size="md"
+                        className="md:w-12 md:h-12 flex-shrink-0"
                       />
                       <div className="flex-1 min-w-0">
                         <h3 className="font-semibold text-sm md:text-base text-gray-800 truncate">{studentRecord.student?.name || "طالب غير معروف"}</h3>

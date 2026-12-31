@@ -7,6 +7,15 @@ import { useTranslation } from 'react-i18next';
 
 type StatusFilter = 'all' | 'pending' | 'in_progress' | 'closed';
 
+const statusConfig: Record<string, { icon: React.ElementType; color: string }> = {
+  pending: { icon: Clock, color: 'bg-yellow-50 text-yellow-700 border-yellow-200' },
+  in_progress: { icon: CheckCircle, color: 'bg-blue-50 text-blue-700 border-blue-200' },
+  closed: { icon: XCircle, color: 'bg-gray-100 text-gray-600 border-gray-200' },
+};
+
+const getStatusConfig = (status: string) =>
+  statusConfig[status] || { icon: Clock, color: 'bg-gray-100 text-gray-600 border-gray-200' };
+
 export const InvestorRequests: React.FC = () => {
   const { t } = useTranslation();
   const { requests, loading, error, updateRequestStatus } = useInvestorRequests();
@@ -164,7 +173,7 @@ export const InvestorRequests: React.FC = () => {
           {filtered.map((req, index) => {
             const isExpanded = expandedId === req.id;
             const isEditing = editingId === req.id;
-            const cfg = statusConfig[req.status];
+            const cfg = getStatusConfig(req.status);
 
             return (
               <motion.div

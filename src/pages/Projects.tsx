@@ -11,6 +11,7 @@ import { db } from '../lib/firebase';
 import { useQuery } from '@tanstack/react-query';
 import { getSchoolRankingSetting } from '../services/rewardPointsService';
 import RankingCardsStrip from '../components/Rewards/RankingCardsStrip';
+import { AvatarDisplay } from '../components/Common/AvatarDisplay';
 
 export const Projects: React.FC = () => {
   const { t } = useTranslation();
@@ -446,13 +447,13 @@ export const Projects: React.FC = () => {
             {/* Project Image */}
             <div className="relative w-full h-48 bg-gray-100 overflow-hidden">
               <img
-                src={project.image_url || '/mashrouilogo.png'}
+                src={project.image_url || '/ProjectImage1.jpg'}
                 alt={project.title}
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 loading="lazy"
                 onError={(e) => {
                   const target = e.target as HTMLImageElement;
-                  target.src = '/mashrouilogo.png';
+                  target.src = '/ProjectImage1.jpg';
                 }}
               />
             </div>
@@ -594,17 +595,12 @@ export const Projects: React.FC = () => {
               <div className="flex items-center">
                 <div className="flex -space-x-2">
                   {project.students?.slice(0, 4).map((ps: any, idx: number) => (
-                    <img
+                    <AvatarDisplay
                       key={ps.id}
-                      src={ps.student?.avatar_url || `https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=150`}
-                      alt={ps.student?.name}
-                      className="w-8 h-8 rounded-full border-2 border-white object-cover"
-                      title={ps.student?.name}
-                      loading="lazy"
-                      onError={(e) => {
-                        const target = e.target as HTMLImageElement;
-                        target.src = 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=150';
-                      }}
+                      avatarUrl={ps.student?.avatar_url}
+                      userName={ps.student?.name}
+                      size="sm"
+                      className="border-2 border-white"
                     />
                   ))}
                   {project.students && project.students.length > 4 && (
