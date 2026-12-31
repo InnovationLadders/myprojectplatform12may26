@@ -92,7 +92,8 @@
     "duration": "Duration",
     "deadline": "Deadline",
     "viewAll": "View All",
-    "tags": "Tags"
+    "tags": "Tags",
+    "notSpecified": "Not specified"
   },
   "roles": {
     "student": "Student",
