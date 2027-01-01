@@ -807,23 +807,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           role: userData.role,
           suggestion: 'يجب على المستخدم استخدام بريد إلكتروني مختلف أو تسجيل الدخول'
         });
-        throw new Error('هذا البريد الإلكتروني مسجل بالفعل. يرجى استخدام بريد إلكتروني آخر أو تسجيل الدخول.');
+        const authError = new Error('هذا البريد الإلكتروني مسجل بالفعل. يرجى استخدام بريد إلكتروني آخر أو تسجيل الدخول.');
+        (authError as any).code = 'auth/email-already-in-use';
+        throw authError;
       } else if (error.code === 'auth/weak-password') {
         if (DEBUG_AUTH) console.error('🔒 كلمة المرور ضعيفة:', {
           email: email,
           role: userData.role
         });
-        throw new Error('كلمة المرور ضعيفة جداً. يرجى اختيار كلمة مرور أقوى.');
+        const weakPasswordError = new Error('كلمة المرور ضعيفة جداً. يرجى اختيار كلمة مرور أقوى.');
+        (weakPasswordError as any).code = 'auth/weak-password';
+        throw weakPasswordError;
       } else if (error.code === 'auth/invalid-email') {
         if (DEBUG_AUTH) console.error('📧 البريد الإلكتروني غير صالح:', {
           email: email,
           role: userData.role
         });
-        throw new Error('البريد الإلكتروني غير صالح. يرجى التحقق من صحة البريد الإلكتروني.');
+        const invalidEmailError = new Error('البريد الإلكتروني غير صالح. يرجى التحقق من صحة البريد الإلكتروني.');
+        (invalidEmailError as any).code = 'auth/invalid-email';
+        throw invalidEmailError;
       } else if (error.code === 'auth/network-request-failed' || error.code === 'unavailable') {
         if (DEBUG_AUTH) console.warn('🌐 فشل طلب الشبكة أثناء التسجيل:', error.message);
         setIsOffline(true);
-        throw new Error('فشل في الاتصال بالشبكة. يرجى التحقق من اتصال الإنترنت والمحاولة مرة أخرى.');
+        const networkError = new Error('فشل في الاتصال بالشبكة. يرجى التحقق من اتصال الإنترنت والمحاولة مرة أخرى.');
+        (networkError as any).code = 'auth/network-request-failed';
+        throw networkError;
       } else {
         if (DEBUG_AUTH) console.error('❌ خطأ غير متوقع في التسجيل:', {
           errorCode: error.code,

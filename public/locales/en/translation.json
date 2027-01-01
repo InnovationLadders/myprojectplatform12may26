@@ -1723,6 +1723,11 @@
     "termsRequired": "You must agree to the Terms of Use and Privacy Policy",
     "passwordsNotMatch": "Passwords do not match",
     "accountCreationError": "An error occurred while creating the account",
+    "emailAlreadyInUse": "This email is already registered. Please use a different email or sign in.",
+    "goToLogin": "Go to sign in",
+    "weakPassword": "The password is too weak. Please choose a stronger password.",
+    "invalidEmail": "The email address is invalid. Please check it and try again.",
+    "networkError": "Network connection failed. Please check your internet connection and try again.",
     "schoolPlaceholder": "Enter the educational institution name"
   },
   "pointsDetails": {

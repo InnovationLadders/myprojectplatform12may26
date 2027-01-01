@@ -43,6 +43,7 @@ export const RegisterPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [errCode, setErrCode] = useState('');
   const [schools, setSchools] = useState<{id: string, name: string}[]>([]);
   const [schoolsLoading, setSchoolsLoading] = useState(true);
   const [isSubdomainRegistration, setIsSubdomainRegistration] = useState(false);
@@ -211,6 +212,7 @@ export const RegisterPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setErrCode('');
 
     if (!acceptedTerms) {
       setError(t('register.termsRequired'));
@@ -265,7 +267,18 @@ export const RegisterPage: React.FC = () => {
       // No need to navigate here - the ProtectedRoute in App.tsx will handle redirection
       // based on the user's status after registration
     } catch (err: any) {
-      setError(t('register.accountCreationError'));
+      if (err?.code === 'auth/email-already-in-use') {
+        setErrCode('auth/email-already-in-use');
+        setError(t('register.emailAlreadyInUse'));
+      } else if (err?.code === 'auth/weak-password') {
+        setError(t('register.weakPassword'));
+      } else if (err?.code === 'auth/invalid-email') {
+        setError(t('register.invalidEmail'));
+      } else if (err?.code === 'auth/network-request-failed') {
+        setError(t('register.networkError'));
+      } else {
+        setError(t('register.accountCreationError'));
+      }
     } finally {
       setLoading(false);
     }
@@ -300,7 +313,14 @@ export const RegisterPage: React.FC = () => {
 
           {error && (
             <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6 flex items-start gap-2">
-              {error}
+              <div>
+                <p>{error}</p>
+                {errCode === 'auth/email-already-in-use' && (
+                  <Link to="/login" className="underline font-medium mt-1 inline-block hover:text-red-800">
+                    {t('register.goToLogin')}
+                  </Link>
+                )}
+              </div>
             </div>
           )}
 
