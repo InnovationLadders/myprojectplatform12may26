@@ -12,20 +12,23 @@
 
 ## Visual design & UX direction
 
-- Default student avatar: a generic, gender-neutral "person" icon (Lucide-based) everywhere a student has no uploaded photo (lists, cards, team members); fallback also shown when an image fails to load.
-- Default project image: `ProjectImage1.jpg` used wherever a project lacks a custom image (list, detail page, cards).
-- User-uploaded images always take precedence; removing a custom image should restore the default, never leave blank space.
-- Editing screen: deleting a project image should surface the new default rather than an empty placeholder.
-- Role-based navigation: sidebar menu items are filtered per role; role-locked routes guard admin-facing pages.
+- Default student avatar: a generic, gender-neutral "person" icon (Lucide-based) everywhere a student has no uploaded photo; fallback also shown when an image fails to load.
+- Default project image: `ProjectImage1.jpg` wherever a project lacks a custom image (list, detail page, cards).
+- User-uploaded images always take precedence; removing a custom image restores the default, never blank space.
+- Role-based navigation: sidebar menu items filtered per role; role-locked routes guard admin-facing pages.
 
 ## Decisions, constraints & rationale
 
 - Prior male-only default avatar was exclusionary; replaced with a neutral icon.
-- Defaults are applied at render time, keeping stored data clean and defaults swappable.
-- Persisted old default image URLs on existing students/projects block the new defaults — a one-time data cleanup was planned that strips only old default placeholders from records, never user-uploaded images.
-- Stale deployed build / browser cache can mask changes; full page reload or hard refresh of the published version may be needed to verify.
+- Defaults applied at render time, keeping stored data clean and defaults swappable.
+- Persisted old default image URLs on existing records block new defaults — a one-time cleanup strips only old default placeholders, never user-uploaded images.
+- Stale deployed build / browser cache can mask changes; hard refresh of the published version may be needed to verify.
+- Auth is Firebase Auth + Firebase data. Registration logging exists and surfaces structured diagnostics (role, email, error codes) to the console.
+- Known registration UX gap (identified via `auth/email-already-in-use` on an investor signup): the real reason (email already registered) is detected and a proper Arabic message built in logs, but the UI shows only a generic failure message. Fix direction: surface the specific error to the user, and handle "ghost accounts" (auth user exists without profile record) by guiding users to sign in / password reset.
+- Registration validates required data and analyzes role before creating the auth account; no schoolId is required for investors.
 
 ## Open questions & assumptions
 
-- Assumption: the one-time cleanup of old default image URLs was the only retroactive data change needed; uploaded data otherwise untouched.
-- Generic pages not being role-locked for investors may be intentional or an oversight — not yet confirmed.
+- Assumption: the one-time cleanup of old default image URLs was the only retroactive data change needed.
+- Whether investor-facing generic pages not being role-locked is intentional or an oversight — unconfirmed.
+- Whether the blocked test email corresponds to a ghost account (auth record without profile) — needs verification via sign-in or password reset.
