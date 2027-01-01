@@ -6,6 +6,7 @@
 - Multiple roles: students, supervisors, schools, admins, and investors — each with role-specific menus and route access.
 - Arabic-language interface (with English locale files for i18n); gender-inclusive UI copy, defaults, and imagery.
 - Email notification system for key events; correct site domain in email links is "myprojectplatform.com".
+- KFUPM single sign-on integration exists (SAML-based).
 
 ## Brand personality & voice
 
@@ -30,14 +31,21 @@
 - Ghost-account scenario: an email registered in Firebase Auth stays reserved until sign-in, password reset, or admin deletion of the auth record in Firebase Console.
 - Deployment on Netlify behind a secrets-scan env var; fixes go live once set and republished. Cloud Function changes require separate redeployment.
 
+### Firebase Cloud Functions (deployed set)
+
+- `sendNotificationEmail` — callable function that sends ALL notification emails; new email types (`team_member_added`, `project_approved`) are types handled inside it, not separate functions. This is the one requiring redeployment for the new templates.
+- `deleteUserAccount` — deletes a user from auth and database.
+- `bulkDeleteUserAccounts` — deletes multiple users at once.
+- `samlAcs`, `samlMetadata`, `initKfupmSso` — KFUPM SSO/SAML flow.
+
 ### Email notifications (all five implemented)
 
 - Pending registration request (admin notified, student notified on activation), new project added (team + supervisor), and new chat message (preview, throttled once/day per project) — pre-existing.
-- Student added to a team — implemented: emails each newly added student (added-by info + project link button); triggered from both the "add team member" screen and the project-editing student list.
-- Supervisor approves/activates a project — implemented: emails team members + supervisor, reusing the project-created recipient logic; sent when activation points are awarded.
+- Student added to a team — emails each newly added student (added-by info + project link button); triggered from both the "add team member" screen and the project-editing student list.
+- Supervisor approves/activates a project — emails team members + supervisor, reusing the project-created recipient logic; sent when activation points are awarded.
 - Domain fallbacks fixed from "mashroui.com" to "myprojectplatform.com" in app email service and Cloud Function email builder; most links already derive from current site URL.
 - Pending-activation support link now points to the displayed address (`sales@innovationladders.com`) instead of a dead fallback.
-- Status: app + server-side email code compile cleanly; Cloud Functions still require redeployment; app changes await next publish.
+- Status: app + server-side email code compile cleanly; `sendNotificationEmail` still requires redeployment; app changes await next publish.
 
 ## Open questions & assumptions
 
