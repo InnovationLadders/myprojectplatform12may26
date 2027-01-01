@@ -4,7 +4,7 @@ import { collection, addDoc, serverTimestamp, getDoc, updateDoc, Timestamp } fro
 
 const appUrl = typeof window !== 'undefined'
   ? window.location.origin
-  : (import.meta.env.VITE_APP_URL || 'https://mashroui.com');
+  : (import.meta.env.VITE_APP_URL || 'https://myprojectplatform.com');
 
 // ─── Shared email caller ──────────────────────────────────────────────────────
 
@@ -253,6 +253,52 @@ export const sendAchievementUnlockedEmail = async (params: {
     achievement_points: params.achievementPoints,
     total_points: params.totalPoints,
   });
+};
+
+// ─── Team notifications ─────────────────────────────────────────────────────
+
+export const sendTeamMemberAddedEmail = async (params: {
+  projectId: string;
+  projectTitle: string;
+  addedByName: string;
+  teamMembers: EmailRecipient[];
+}): Promise<void> => {
+  const projectLink = `${appUrl}/projects/${params.projectId}`;
+
+  await Promise.allSettled(
+    params.teamMembers.map(r =>
+      callSendEmail({
+        type: 'team_member_added',
+        to_email: r.email,
+        to_name: r.name,
+        project_title: params.projectTitle,
+        added_by_name: params.addedByName,
+        project_link: projectLink,
+      })
+    )
+  );
+};
+
+export const sendProjectApprovedEmail = async (params: {
+  projectId: string;
+  projectTitle: string;
+  teacherName: string;
+  recipients: EmailRecipient[];
+}): Promise<void> => {
+  const projectLink = `${appUrl}/projects/${params.projectId}`;
+
+  await Promise.allSettled(
+    params.recipients.map(r =>
+      callSendEmail({
+        type: 'project_approved',
+        to_email: r.email,
+        to_name: r.name,
+        project_title: params.projectTitle,
+        teacher_name: params.teacherName,
+        project_link: projectLink,
+      })
+    )
+  );
 };
 
 // ─── Chat notifications ───────────────────────────────────────────────────────

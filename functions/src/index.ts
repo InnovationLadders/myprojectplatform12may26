@@ -22,7 +22,9 @@ export type EmailType =
   | "investor_request_new"
   | "investor_request_status_update"
   | "achievement_unlocked"
-  | "first_daily_chat";
+  | "first_daily_chat"
+  | "team_member_added"
+  | "project_approved";
 
 interface EmailPayload {
   type: EmailType;
@@ -61,6 +63,8 @@ interface EmailPayload {
   sender_name?: string;
   message_preview?: string;
   chat_link?: string;
+  // Team
+  added_by_name?: string;
 }
 
 // ─── Shared template wrapper ──────────────────────────────────────────────────
@@ -100,7 +104,7 @@ const infoBox = (bgColor: string, borderColor: string, content: string): string 
 // ─── HTML builders ────────────────────────────────────────────────────────────
 
 function buildHtml(p: EmailPayload): { subject: string; html: string } {
-  const appUrl = p.login_url?.split("/").slice(0, 3).join("/") || "https://mashroui.com";
+  const appUrl = p.login_url?.split("/").slice(0, 3).join("/") || "https://myprojectplatform.com";
 
   switch (p.type) {
     case "admin_new_student": {
@@ -278,6 +282,40 @@ function buildHtml(p: EmailPayload): { subject: string; html: string } {
               <p style="margin:0;color:#92400e;">إجمالي نقاطك: ${p.total_points || 0}</p>`
            )}
            ${btn(`${appUrl}/student-rewards`, "عرض إنجازاتي", "#d97706")}`
+        ),
+      };
+    }
+
+    case "team_member_added": {
+      return {
+        subject: `تمت إضافتك إلى فريق مشروع: ${p.project_title || ""}`,
+        html: wrap(
+          "linear-gradient(135deg,#0ea5e9 0%,#0284c7 100%)",
+          "أضفت إلى فريق المشروع",
+          `<p style="font-size:17px;color:#1f2937;margin:0 0 16px;">مرحباً ${p.to_name}،</p>
+           <p style="color:#4b5563;line-height:1.7;margin:0 0 24px;">تمت إضافتك كعضو في فريق مشروع <strong>${p.project_title || ""}</strong> بواسطة <strong>${p.added_by_name || "المشرف"}</strong>.</p>
+           ${infoBox("#f0f9ff", "#bae6fd",
+             `<p style="margin:0 0 8px;color:#0369a1;font-weight:600;font-size:15px;">${p.project_title || ""}</p>
+              <p style="margin:0;color:#1e3a5f;">يمكنك الآن الاطلاع على تفاصيل المشروع والتفاعل مع بقية أعضاء الفريق.</p>`
+           )}
+           ${btn(p.project_link || `${appUrl}/projects`, "عرض المشروع")}`
+        ),
+      };
+    }
+
+    case "project_approved": {
+      return {
+        subject: `تمت الموافقة على مشروعك: ${p.project_title || ""}`,
+        html: wrap(
+          "linear-gradient(135deg,#10b981 0%,#059669 100%)",
+          "تمت الموافقة على المشروع",
+          `<p style="font-size:17px;color:#1f2937;margin:0 0 16px;">مرحباً ${p.to_name}،</p>
+           <p style="color:#4b5563;line-height:1.7;margin:0 0 24px;">يسعدنا إخبارك بأنه تمت <strong>الموافقة على مشروعك</strong> من قِبَل المشرف <strong>${p.teacher_name || ""}</strong> وأصبح المشروع نشطاً الآن.</p>
+           ${infoBox("#f0fdf4", "#bbf7d0",
+             `<p style="margin:0 0 8px;color:#166534;font-weight:600;font-size:15px;">${p.project_title || ""}</p>
+              <p style="margin:0;color:#1e3a5f;">يمكنك الآن متابعة العمل على المشروع مع فريقك.</p>`
+           )}
+           ${btn(p.project_link || `${appUrl}/projects`, "عرض المشروع", "#10b981")}`
         ),
       };
     }

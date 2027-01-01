@@ -1046,6 +1046,7 @@ const ProjectDetails: React.FC = () => {
       {showAddTeamMemberModal && (
         <AddTeamMemberModal
           projectId={id || ''}
+          projectTitle={project.title}
           maxStudents={project.max_students || 5}
           currentStudents={projectStudents}
           onClose={() => setShowAddTeamMemberModal(false)}

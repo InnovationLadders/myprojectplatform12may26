@@ -16,7 +16,7 @@ import { collection, query, where, getDocs, doc, getDoc, documentId } from 'fire
 import { db } from '../lib/firebase';
 import { awardProjectActivationPoints } from '../services/rewardPointsService';
 import { syncAllProjectStudents } from '../services/pointsSyncService';
-import { sendProjectCreatedNotification, getUsersByIds } from '../services/emailService';
+import { sendProjectCreatedNotification, sendProjectApprovedEmail, sendTeamMemberAddedEmail, getUsersByIds } from '../services/emailService';
 
 export interface Project {
   id: string;
@@ -321,6 +321,32 @@ export const useProjects = () => {
           for (const student of projectStudents) {
             await awardProjectActivationPoints(student.student_id, id);
           }
+
+          // Notify team members and supervisor that the project was approved (non-critical)
+          try {
+            const studentRecipients = await getUsersByIds(projectStudents.map(s => s.student_id));
+            const recipients = [...studentRecipients];
+            const teacherId = updates.teacher_id || currentProject.teacher_id;
+            if (teacherId) {
+              const teacherDoc = await getDoc(doc(db, 'users', teacherId));
+              if (teacherDoc.exists()) {
+                const teacherData = teacherDoc.data();
+                if (teacherData.email && teacherData.name) {
+                  recipients.push({ email: teacherData.email, name: teacherData.name });
+                }
+              }
+            }
+            if (recipients.length > 0) {
+              await sendProjectApprovedEmail({
+                projectId: id,
+                projectTitle: currentProject.title || 'مشروع',
+                teacherName: user?.role === 'teacher' ? user.name : (updates.teacher_name || currentProject.teacher_name || 'المشرف'),
+                recipients,
+              });
+            }
+          } catch (emailError) {
+            console.error('Error sending project approved emails:', emailError);
+          }
         } catch (error) {
           console.error('Error awarding activation points:', error);
         }
@@ -348,6 +374,7 @@ export const useProjects = () => {
         }
 
         // Add new students
+        const addedStudentIds: string[] = [];
         for (let i = 0; i < updates.selectedStudentIds.length; i++) {
           const studentId = updates.selectedStudentIds[i];
           const existingStudent = currentStudents.find(s => s.student_id === studentId);
@@ -358,6 +385,25 @@ export const useProjects = () => {
               student_id: studentId,
               role: i === 0 ? 'leader' : 'member'
             });
+            addedStudentIds.push(studentId);
+          }
+        }
+
+        // Notify newly added students by email (non-critical)
+        if (addedStudentIds.length > 0) {
+          try {
+            const addedRecipients = await getUsersByIds(addedStudentIds);
+            if (addedRecipients.length > 0) {
+              const projectName = updates.title || currentProject?.title || 'مشروع';
+              await sendTeamMemberAddedEmail({
+                projectId: id,
+                projectTitle: projectName,
+                addedByName: user?.name || 'المشرف',
+                teamMembers: addedRecipients,
+              });
+            }
+          } catch (emailError) {
+            console.error('Error sending team member added emails:', emailError);
           }
         }
       }

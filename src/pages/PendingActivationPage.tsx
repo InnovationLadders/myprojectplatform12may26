@@ -143,7 +143,7 @@ export const PendingActivationPage: React.FC = () => {
               <h2 className="font-semibold text-gray-800 mb-2">{t('pendingActivation.needHelp')}</h2>
               <p className="text-gray-600 mb-4">
                 {t('pendingActivation.helpText')}
-                <a href="mailto:support@mashroui.com" className="text-blue-600 hover:underline mx-1">sales@innovationladders.com</a>
+                <a href="mailto:sales@innovationladders.com" className="text-blue-600 hover:underline mx-1">sales@innovationladders.com</a>
               </p>
             </div>
           </div>

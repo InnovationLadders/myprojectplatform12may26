@@ -12,10 +12,13 @@ import {
 } from 'lucide-react';
 import { useStudents } from '../../hooks/useStudents';
 import { addStudentToProject, getProjectStudents } from '../../lib/firebase';
+import { sendTeamMemberAddedEmail } from '../../services/emailService';
 import { AvatarDisplay } from '../Common/AvatarDisplay';
+import { useAuth } from '../../contexts/AuthContext';
 
 interface AddTeamMemberModalProps {
   projectId: string;
+  projectTitle?: string;
   maxStudents: number;
   currentStudents: any[];
   onClose: () => void;
@@ -24,12 +27,14 @@ interface AddTeamMemberModalProps {
 
 export const AddTeamMemberModal: React.FC<AddTeamMemberModalProps> = ({
   projectId,
+  projectTitle,
   maxStudents,
   currentStudents,
   onClose,
   onSuccess
 }) => {
   const { students, loading, error } = useStudents();
+  const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -76,6 +81,11 @@ export const AddTeamMemberModal: React.FC<AddTeamMemberModalProps> = ({
     setSubmitError(null);
     
     try {
+      const addedStudents = selectedStudentIds
+        .map(studentId => students.find(s => s.id === studentId))
+        .filter(s => s && s.email && s.name)
+        .map(s => ({ email: s.email, name: s.name }));
+
       // Add each selected student to the project
       for (const studentId of selectedStudentIds) {
         await addStudentToProject({
@@ -85,6 +95,20 @@ export const AddTeamMemberModal: React.FC<AddTeamMemberModalProps> = ({
           created_at: new Date().toISOString(),
           status: 'active'
         });
+      }
+
+      // Notify the new team members by email (non-critical)
+      if (addedStudents.length > 0) {
+        try {
+          await sendTeamMemberAddedEmail({
+            projectId,
+            projectTitle: projectTitle || 'مشروع',
+            addedByName: user?.name || 'المشرف',
+            teamMembers: addedStudents,
+          });
+        } catch (emailError) {
+          console.error('Error sending team member added emails:', emailError);
+        }
       }
       
       onSuccess();
