@@ -4,6 +4,8 @@ import { X, Save, Upload, Image as ImageIcon, Video, Award, Users, School, User,
 import { useGallery, GalleryProject } from '../../hooks/useGallery';
 import { useAuth } from '../../contexts/AuthContext';
 import { getSchools } from '../../lib/firebase';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../../lib/firebase';
 import { GalleryVertical as GalleryIcon } from 'lucide-react';
 
 interface AddProjectModalProps {
@@ -228,9 +230,10 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
         schoolId = selectedSchool.id;
         schoolName = selectedSchool.name;
       } else if (user.role === 'school') {
-        // For school users, use their own ID and name
-        schoolId = user.id;
-        schoolName = user.name || 'مؤسسة تعليمية غير معروفة';
+        // Institution admins resolve their institution via school_id (falls back to own id for legacy accounts)
+        schoolId = user.school_id || user.id;
+        const schoolDoc = await getDoc(doc(db, 'users', schoolId));
+        schoolName = (schoolDoc.exists() && schoolDoc.data().name) || user.name || 'مؤسسة تعليمية غير معروفة';
       } else {
         throw new Error('ليس لديك صلاحية لإضافة مشاريع للمعرض');
       }

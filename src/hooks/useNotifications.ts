@@ -105,10 +105,10 @@ export const useNotifications = () => {
             projectIds.push(doc.id);
           });
         } else if (user.role === 'school') {
-          // Get projects from user's school
+          // Institution admins resolve their institution via school_id
           const projectsQuery = query(
             collection(db, 'projects'),
-            where('school_id', '==', user.id)
+            where('school_id', '==', user.school_id || user.id)
           );
           const projectsSnapshot = await getDocs(projectsQuery);
           projectsSnapshot.docs.forEach(doc => {

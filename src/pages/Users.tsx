@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Users as UsersIcon, Search, Filter, Plus, MoveVertical as MoreVertical, CreditCard as Edit, Trash2, Mail, Phone, MapPin, Calendar, Award, BookOpen, GraduationCap, Building, Shield, Eye, UserPlus, CircleAlert as AlertCircle, CircleCheck as CheckCircle, School, Briefcase, X, UserCheck, UserX, Download, FileSpreadsheet, SquareCheck as CheckSquare, Square, CircleUser as UserCircle2, FileText, TrendingUp, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { Users as UsersIcon, Search, Filter, Plus, MoveVertical as MoreVertical, CreditCard as Edit, Trash2, Mail, Phone, MapPin, Calendar, Award, BookOpen, GraduationCap, Building, Shield, Eye, UserPlus, CircleAlert as AlertCircle, CircleCheck as CheckCircle, School, Briefcase, X, UserCheck, UserX, Download, FileSpreadsheet, SquareCheck as CheckSquare, Square, CircleUser as UserCircle2, FileText, TrendingUp, ArrowUpDown, ArrowUp, ArrowDown, ShieldCheck, ShieldOff } from 'lucide-react';
 import { useUsers } from '../hooks/useUsers';
 import { useAuth } from '../contexts/AuthContext';
 import { formatDate, formatRelativeTime } from '../utils/dateUtils';
@@ -38,6 +38,8 @@ const Users: React.FC = () => {
     removeUser,
     activateUser,
     deactivateUser,
+    promoteToSchoolAdmin,
+    demoteToTeacher,
     bulkDeleteUsers,
     bulkActivateUsers,
     bulkDeactivateUsers
@@ -190,6 +192,54 @@ const Users: React.FC = () => {
     } catch (error) {
       console.error('Error deactivating user:', error);
       alert('حدث خطأ في تعطيل المستخدم');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  // Who can promote: platform admins always; institution admins only within their own institution
+  const canPromoteToAdmin = (targetUser: any) => {
+    if (!currentUser || targetUser.role !== 'teacher' || !targetUser.school_id) return false;
+    if (currentUser.role === 'admin') return true;
+    if (currentUser.role === 'school') {
+      return targetUser.school_id === (currentUser.school_id || currentUser.id);
+    }
+    return false;
+  };
+
+  // Demotable: promoted institution admins (never the original institution account)
+  const canDemoteToTeacher = (targetUser: any) => {
+    if (!currentUser || targetUser.role !== 'school' || !targetUser.promoted_to_admin) return false;
+    if (currentUser.role === 'admin') return true;
+    if (currentUser.role === 'school') {
+      return targetUser.school_id === (currentUser.school_id || currentUser.id);
+    }
+    return false;
+  };
+
+  const handlePromoteToAdmin = async (user: any) => {
+    try {
+      setActionLoading(`promote-${user.id}`);
+      await promoteToSchoolAdmin(user.id);
+      setSuccessMessage(`تم ترقية ${user.name} إلى مسؤول مؤسسة تعليمية`);
+      setTimeout(() => setSuccessMessage(null), 4000);
+    } catch (error: any) {
+      console.error('Error promoting user:', error);
+      alert(error?.message || 'حدث خطأ في ترقية المستخدم');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleDemoteToTeacher = async (user: any) => {
+    try {
+      setActionLoading(`demote-${user.id}`);
+      await demoteToTeacher(user.id);
+      setSuccessMessage(`تم تحويل ${user.name} إلى مشرف`);
+      setTimeout(() => setSuccessMessage(null), 4000);
+    } catch (error: any) {
+      console.error('Error demoting user:', error);
+      alert(error?.message || 'حدث خطأ في تحويل المستخدم');
     } finally {
       setActionLoading(null);
     }
@@ -925,6 +975,37 @@ const Users: React.FC = () => {
                               <Mail className="w-4 h-4" />
                               إرسال رسالة
                             </button>
+
+                            {/* Promote supervisor to institution admin / demote back */}
+                            {canPromoteToAdmin(user) && (
+                              <button
+                                onClick={() => handlePromoteToAdmin(user)}
+                                disabled={actionLoading === `promote-${user.id}`}
+                                className="flex items-center gap-2 w-full text-right px-3 py-2 text-sm text-indigo-700 hover:bg-indigo-50 rounded-md disabled:opacity-50"
+                              >
+                                {actionLoading === `promote-${user.id}` ? (
+                                  <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                                ) : (
+                                  <ShieldCheck className="w-4 h-4" />
+                                )}
+                                ترقية إلى مسؤول المؤسسة
+                              </button>
+                            )}
+
+                            {canDemoteToTeacher(user) && (
+                              <button
+                                onClick={() => handleDemoteToTeacher(user)}
+                                disabled={actionLoading === `demote-${user.id}`}
+                                className="flex items-center gap-2 w-full text-right px-3 py-2 text-sm text-indigo-700 hover:bg-indigo-50 rounded-md disabled:opacity-50"
+                              >
+                                {actionLoading === `demote-${user.id}` ? (
+                                  <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                                ) : (
+                                  <ShieldOff className="w-4 h-4" />
+                                )}
+                                إعادة إلى مشرف
+                              </button>
+                            )}
                             
                             <hr className="my-1" />
                             <button 

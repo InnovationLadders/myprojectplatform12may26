@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { collection, getDocs, query, where, orderBy, limit, doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { db, updateUser, updateUserStatus, deleteUser as deleteUserFromFirestore, sendPasswordResetEmailToUser, functions } from '../lib/firebase';
+import { db, updateUser, updateUserStatus, deleteUser as deleteUserFromFirestore, sendPasswordResetEmailToUser, promoteUserToSchoolAdmin, demoteSchoolAdminToTeacher, functions } from '../lib/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { httpsCallable } from 'firebase/functions';
@@ -68,10 +68,13 @@ export const useUsers = () => {
       let userDocsToFetch: any[] = [];
       
       // Filter based on user role
+      // Institution admins (original or promoted) resolve their institution via school_id;
+      // original school accounts store their own uid there, promoted admins store the institution's uid.
+      const currentInstitutionId = user.school_id || user.id;
       if (user.role === 'school' && user.id) {
         console.log('🏫 School user detected, fetching school profile and associated users...');
-        const schoolSelfSnapshot = await getDocs(query(usersRef, where('id', '==', user.id)));
-        const schoolAssociatedUsersSnapshot = await getDocs(query(usersRef, where('school_id', '==', user.id), limit(100)));
+        const schoolSelfSnapshot = await getDocs(query(usersRef, where('id', '==', currentInstitutionId)));
+        const schoolAssociatedUsersSnapshot = await getDocs(query(usersRef, where('school_id', '==', currentInstitutionId), limit(100)));
         console.log('📈 School query results:', {
           schoolSelfCount: schoolSelfSnapshot.size,
           associatedUsersCount: schoolAssociatedUsersSnapshot.size,
@@ -79,7 +82,7 @@ export const useUsers = () => {
         });
 
         // Schools can see their teachers and students
-        q = query(usersRef, where('school_id', '==', user.id), limit(100));
+        q = query(usersRef, where('school_id', '==', currentInstitutionId), limit(100));
       } else if (user.role === 'teacher' && user.school_id) {
         console.log('👩‍🏫 Teacher user detected, fetching students from school:', user.school_id);
         // Teachers can see students in their school
@@ -599,6 +602,28 @@ export const useUsers = () => {
     }
   };
 
+  const promoteToSchoolAdmin = async (userId: string) => {
+    try {
+      await promoteUserToSchoolAdmin(userId);
+      await fetchUsers();
+      return { success: true };
+    } catch (error) {
+      console.error('Error promoting user to school admin:', error);
+      throw error;
+    }
+  };
+
+  const demoteToTeacher = async (userId: string) => {
+    try {
+      await demoteSchoolAdminToTeacher(userId);
+      await fetchUsers();
+      return { success: true };
+    } catch (error) {
+      console.error('Error demoting school admin to teacher:', error);
+      throw error;
+    }
+  };
+
   const bulkDeleteUsers = async (userIds: string[]) => {
     const results = {
       successful: [] as string[],
@@ -695,6 +720,8 @@ export const useUsers = () => {
     removeUser,
     activateUser,
     deactivateUser,
+    promoteToSchoolAdmin,
+    demoteToTeacher,
     sendPasswordReset,
     bulkDeleteUsers,
     bulkActivateUsers,

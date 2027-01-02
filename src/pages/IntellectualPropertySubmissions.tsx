@@ -305,7 +305,7 @@ const IntellectualPropertySubmissions: React.FC = () => {
       if (isAdmin) {
         data = await getIntellectualPropertySubmissions();
       } else if (isSchool && user.id) {
-        data = await getIntellectualPropertySubmissionsBySchoolId(user.id);
+        data = await getIntellectualPropertySubmissionsBySchoolId(user.school_id || user.id);
       }
 
       const submissionsWithNames = await Promise.all(

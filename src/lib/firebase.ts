@@ -1649,6 +1649,59 @@ export const updateUserStatus = async (userId: string, status: string) => {
   }
 };
 
+// Promote a supervisor (teacher) to institution admin for their own institution.
+// Keeps their account and login; role change + institution link grant full admin
+// powers over the institution their supervisor profile already points to.
+export const promoteUserToSchoolAdmin = async (userId: string): Promise<{ success: boolean; message?: string }> => {
+  try {
+    const userDocRef = firestoreDoc(db, 'users', userId);
+    const userDoc = await getDoc(userDocRef);
+    if (!userDoc.exists()) throw new Error('المستخدم غير موجود');
+
+    const userData = userDoc.data();
+    if (userData.role !== 'teacher') throw new Error('يمكن ترقية المشرفين فقط إلى مسؤول مؤسسة');
+    if (!userData.school_id) throw new Error('لا ينتمي هذا المشرف إلى أي مؤسسة تعليمية');
+
+    await updateDoc(userDocRef, {
+      role: 'school',
+      promoted_to_admin: true,
+      promoted_at: serverTimestamp(),
+      updated_at: serverTimestamp()
+    });
+
+    return { success: true };
+  } catch (error) {
+    console.error('Error promoting user to school admin:', error);
+    throw error;
+  }
+};
+
+// Demote a promoted institution admin back to supervisor. Their supervisor
+// profile (school_id) is untouched, so admin powers are revoked immediately.
+export const demoteSchoolAdminToTeacher = async (userId: string): Promise<{ success: boolean; message?: string }> => {
+  try {
+    const userDocRef = firestoreDoc(db, 'users', userId);
+    const userDoc = await getDoc(userDocRef);
+    if (!userDoc.exists()) throw new Error('المستخدم غير موجود');
+
+    const userData = userDoc.data();
+    if (userData.role !== 'school') throw new Error('هذا المستخدم ليس مسؤول مؤسسة');
+    if (!userData.promoted_to_admin) throw new Error('لا يمكن تحويل مسؤول المؤسسة الأساسي إلى مشرف');
+
+    await updateDoc(userDocRef, {
+      role: 'teacher',
+      promoted_to_admin: false,
+      demoted_at: serverTimestamp(),
+      updated_at: serverTimestamp()
+    });
+
+    return { success: true };
+  } catch (error) {
+    console.error('Error demoting school admin to teacher:', error);
+    throw error;
+  }
+};
+
 // Create admin notification when a student registers and needs approval
 export const createAdminNotification = async (params: {
   school_id: string;

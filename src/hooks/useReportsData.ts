@@ -127,8 +127,8 @@ export const useReportsData = () => {
         
         var allProjects = Array.from(projectMap.values());
       } else if (user.role === 'school') {
-        // School sees all projects from their school
-        projectsQuery = query(projectsRef, where('school_id', '==', user.id));
+        // Institution admins resolve their institution via school_id
+        projectsQuery = query(projectsRef, where('school_id', '==', user.school_id || user.id));
         const projectsSnapshot = await getDocs(projectsQuery);
         var allProjects = projectsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       } else if (user.role === 'admin') {
@@ -280,9 +280,10 @@ export const useReportsData = () => {
           };
         });
       } else if (user.role === 'school') {
-        // School can only see students from their own school
+        // Institution admins resolve their institution via school_id
+        const schoolInstitutionId = user.school_id || user.id;
         const students = Array.from(usersMap.values()).filter(u => 
-          u.role === 'student' && u.school_id === user.id
+          u.role === 'student' && u.school_id === schoolInstitutionId
         );
         
         processedStudents = students.map(student => {
@@ -292,7 +293,7 @@ export const useReportsData = () => {
           
           // Only include projects that belong to this school
           const studentProjectsData = allProjects.filter(p => 
-            studentProjects.includes(p.id) && p.school_id === user.id
+            studentProjects.includes(p.id) && p.school_id === schoolInstitutionId
           );
           const completedProjects = studentProjectsData.filter(p => p.status === 'completed');
           
@@ -430,15 +431,16 @@ export const useReportsData = () => {
           };
         });
       } else if (user.role === 'school') {
-        // School can only see teachers from their own school
+        // Institution admins resolve their institution via school_id
+        const schoolInstitutionId = user.school_id || user.id;
         const teachers = Array.from(usersMap.values()).filter(u => 
-          u.role === 'teacher' && u.school_id === user.id
+          u.role === 'teacher' && u.school_id === schoolInstitutionId
         );
         
         processedTeachers = teachers.map(teacher => {
           // Only include projects that belong to this school
           const teacherProjects = allProjects.filter(p => 
-            p.teacher_id === teacher.id && p.school_id === user.id
+            p.teacher_id === teacher.id && p.school_id === schoolInstitutionId
           );
           const completedProjects = teacherProjects.filter(p => p.status === 'completed');
           

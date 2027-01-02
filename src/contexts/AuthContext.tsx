@@ -9,7 +9,7 @@ import {
   signInWithPopup,
   sendEmailVerification
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, serverTimestamp, where } from 'firebase/firestore';
 import { auth, db, functions } from '../lib/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { validateEmailDomain } from '../utils/domainValidation';
@@ -247,8 +247,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     const schoolDoc = await getDoc(doc(db, 'users', userData.school_id));
                     if (schoolDoc.exists()) {
                       const schoolData = schoolDoc.data();
+                      const sendEmail = httpsCallable(functions, 'sendNotificationEmail');
                       if (schoolData.email) {
-                        const sendEmail = httpsCallable(functions, 'sendNotificationEmail');
                         await sendEmail({
                           type: 'admin_new_student',
                           to_email: schoolData.email,
@@ -259,6 +259,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                           login_url: `${window.location.origin}/users`
                         });
                         console.log('📧 Admin notification email sent via Firebase Function');
+                      }
+
+                      // Also notify promoted institution admins (co-admins)
+                      try {
+                        const coAdminsQuery = query(
+                          collection(db, 'users'),
+                          where('role', '==', 'school'),
+                          where('school_id', '==', userData.school_id),
+                          where('promoted_to_admin', '==', true)
+                        );
+                        const coAdminsSnapshot = await getDocs(coAdminsQuery);
+                        for (const coAdminDoc of coAdminsSnapshot.docs) {
+                          const coAdminData = coAdminDoc.data();
+                          if (coAdminData.email) {
+                            await sendEmail({
+                              type: 'admin_new_student',
+                              to_email: coAdminData.email,
+                              to_name: coAdminData.name || 'مسؤول المؤسسة',
+                              student_name: userData.name || '',
+                              student_email: firebaseUser.email || '',
+                              school_name: schoolData.name || '',
+                              login_url: `${window.location.origin}/users`
+                            });
+                          }
+                        }
+                      } catch (coAdminErr) {
+                        console.warn('Co-admin notification failed (non-critical):', coAdminErr);
                       }
                     }
                   } catch (notifyErr) {

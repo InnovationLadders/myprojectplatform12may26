@@ -165,8 +165,9 @@ const EntrepreneurshipSubmissions: React.FC = () => {
         data = await getEntrepreneurshipSubmissions();
         console.log('✅ [Entrepreneurship] Admin fetched submissions:', data.length);
       } else if (isSchool && user.id) {
-        console.log('🏫 [Entrepreneurship] Fetching submissions for school ID:', user.id);
-        data = await getEntrepreneurshipSubmissionsBySchoolId(user.id);
+        const schoolInstitutionId = user.school_id || user.id;
+        console.log('🏫 [Entrepreneurship] Fetching submissions for school ID:', schoolInstitutionId);
+        data = await getEntrepreneurshipSubmissionsBySchoolId(schoolInstitutionId);
         console.log('✅ [Entrepreneurship] School fetched submissions:', data.length);
 
         // Log detailed information about each submission
@@ -180,7 +181,7 @@ const EntrepreneurshipSubmissions: React.FC = () => {
           })));
         } else {
           console.warn('⚠️ [Entrepreneurship] No submissions found for school. Checking query parameters:', {
-            schoolId: user.id,
+            schoolId: user.school_id || user.id,
             expectedField: 'school_id'
           });
         }

@@ -52,9 +52,10 @@ export const useInvestorRequests = () => {
           where('investor_id', '==', user.id)
         );
       } else if (user.role === 'school') {
+        // Institution admins resolve their institution via school_id
         q = query(
           collection(db, 'investor_interest_requests'),
-          where('school_id', '==', user.id)
+          where('school_id', '==', user.school_id || user.id)
         );
       } else if (user.role === 'admin') {
         q = query(
@@ -122,7 +123,7 @@ export const useInvestorRequests = () => {
     // Send in-platform notifications
     await sendNewRequestNotifications(docRef.id, params.project_title, params.school_id);
 
-    // Email: notify school admin and platform admins about the new investor request
+    // Email: notify school admin (and promoted co-admins) plus platform admins about the new investor request
     try {
       const schoolDoc = await getDoc(doc(db, 'users', params.school_id));
       if (schoolDoc.exists()) {
@@ -131,6 +132,28 @@ export const useInvestorRequests = () => {
           await sendInvestorRequestNewEmail({
             recipientEmail: schoolData.email,
             recipientName: schoolData.name || 'مسؤول المؤسسة',
+            investorName: user.name,
+            investorCompany: user.company_name,
+            projectTitle: params.project_title,
+            investorNotes: params.investor_notes,
+          });
+        }
+      }
+
+      // Promoted institution admins (co-admins) of the same institution
+      const coAdminsQuery = query(
+        collection(db, 'users'),
+        where('role', '==', 'school'),
+        where('school_id', '==', params.school_id),
+        where('promoted_to_admin', '==', true)
+      );
+      const coAdminsSnapshot = await getDocs(coAdminsQuery);
+      for (const coAdminDoc of coAdminsSnapshot.docs) {
+        const coAdminData = coAdminDoc.data();
+        if (coAdminData.email) {
+          await sendInvestorRequestNewEmail({
+            recipientEmail: coAdminData.email,
+            recipientName: coAdminData.name || 'مسؤول المؤسسة',
             investorName: user.name,
             investorCompany: user.company_name,
             projectTitle: params.project_title,
@@ -163,6 +186,27 @@ export const useInvestorRequests = () => {
         read: false,
         created_at: serverTimestamp(),
       });
+
+      // Notify promoted institution admins (co-admins) of the same institution
+      const coAdminsQuery = query(
+        collection(db, 'users'),
+        where('role', '==', 'school'),
+        where('school_id', '==', schoolId),
+        where('promoted_to_admin', '==', true)
+      );
+      const coAdminsSnapshot = await getDocs(coAdminsQuery);
+      const coAdminNotifications = coAdminsSnapshot.docs.map(coAdminDoc =>
+        addDoc(collection(db, 'notifications'), {
+          recipient_id: coAdminDoc.id,
+          type: 'investor',
+          title: 'طلب اهتمام مستثمر جديد',
+          message: `المستثمر "${user.name}" أبدى اهتماماً بمشروع "${projectTitle}"`,
+          related_id: requestId,
+          read: false,
+          created_at: serverTimestamp(),
+        })
+      );
+      await Promise.all(coAdminNotifications);
 
       // Notify all admins
       const adminsQuery = query(collection(db, 'users'), where('role', '==', 'admin'));

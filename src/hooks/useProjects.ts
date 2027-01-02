@@ -102,11 +102,9 @@ export const useProjects = () => {
       } else if (user.role === 'student') {
         userProjects = await getProjectsByStudentId(user.id) as Project[];
       } else if (user.role === 'school') {
-        // For school users, use their Firebase Auth UID to find their school document
-        // Then fetch projects using that school's ID
-        // The school_id should be the document ID of the school in the schools collection
-        // For school users, their Firebase Auth UID should match a document in the schools collection
-        userProjects = await getProjectsBySchoolId(user.id) as Project[];
+        // Institution admins resolve their institution via school_id
+        // (original school accounts store their own uid there, promoted admins store the institution's uid)
+        userProjects = await getProjectsBySchoolId(user.school_id || user.id) as Project[];
       } else if (user.role === 'admin') {
         userProjects = await getProjects() as Project[];
       }
@@ -211,8 +209,8 @@ export const useProjects = () => {
     if (!user) throw new Error('يجب تسجيل الدخول أولاً');
 
     try {
-      // For school users, use their Firebase UID as the school_id
-      const schoolId = user.role === 'school' ? user.id : user.school_id;
+      // For school users, resolve the institution via school_id (promoted admins link to the institution's uid)
+      const schoolId = user.role === 'school' ? (user.school_id || user.id) : user.school_id;
 
       // Ensure progress starts at 0
       const newProject = await createFirebaseProject({
