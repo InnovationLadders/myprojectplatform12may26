@@ -3,11 +3,11 @@
 ## Product intent & audience
 
 - Vite + React + Tailwind platform for managing students and projects: student lists, project cards, project detail pages, team members, project creation flow.
-- Multiple roles: students, supervisors, schools, admins, investors — each with role-specific menus and route access.
+- Multiple roles: students, supervisors, schools/institutions, admins, investors — each with role-specific menus and route access.
 - Arabic-language interface (with English locale files for i18n); gender-inclusive UI copy, defaults, and imagery.
 - Email notification system for key events; correct site domain in email links is "myprojectplatform.com".
 - KFUPM single sign-on integration exists (SAML-based).
-- Institution model: originally a school account WAS the institution admin; co-admin support planned so multiple accounts can link to one institution identity (e.g., جامعة جدة).
+- Institution model: institution is its own identity, distinct from any single account; multiple accounts can link to one institution (co-admins), e.g. جامعة جدة.
 
 ## Brand personality & voice
 
@@ -34,18 +34,22 @@
 
 ### Approved plan: Co-admin support — CONFIRMED, pending implementation
 
-User confirmed the two open scope questions:
+Scope confirmed by user:
 - Co-admin rights: **FULL parity** with the main institution admin (students, supervisors, approvals, investor requests, gallery, reports, entrepreneurship/IP, customization).
-- Who can add co-admins: **both the platform admin and the main institution admin**.
+- Who can add/promote co-admins: **both the platform admin and the main institution admin**.
+
+Two creation paths:
+- **Promote an existing supervisor** (added later at user's request): from the users list, platform admin or institution admin can promote a supervisor of that institution to co-admin — keeps same login/identity, gains admin menu and powers; one-action demotion back to supervisor revokes admin access immediately. Only users already belonging to the institution can be promoted (no cross-institution promotions).
+- **Invite a new co-admin:** by name/email (invite/set-password email flow), via the main admin's "Co-admins" section or platform admin's user-management screen.
 
 Plan details:
-- Separate institution identity distinct from the main admin's login; co-admin accounts created and linked to that institution.
-- Main admin's user-management page gets a "Co-admins" section: add by name/email (invite/set-password email flow), view, remove; removal never touches institution data and revokes access immediately.
+- Separate institution identity distinct from the main admin's login; co-admin accounts linked to that institution.
+- Main admin's user-management page gets a "Co-admins" section: add (promote or invite), view, remove; removal never touches institution data and revokes access immediately.
 - Platform admin adds/removes co-admins for any institution from the existing admin user-management screen (fallback path).
-- Refactor all screens resolving "your institution" via the logged-in account's own ID (Students & Supervisors, reports, investor requests, gallery, entrepreneurship/IP, project visibility) to use the account's linked institution.
+- Refactor all screens resolving "your institution" via the account's linked institution (Students & Supervisors, reports, investor requests, gallery, entrepreneurship/IP, project visibility) — promoted supervisors already link to the institution via their supervisor record.
 - Registration/investor-request notification emails go to main admin AND all co-admins (email system supports multiple recipients).
 - Security rules change from "is this account the institution" to "is this account linked to that institution"; co-admins access only their institution; platform admin keeps superuser access. Rules deployment required separately from app publish.
-- Verification: main admin unaffected; co-admin sees only own institution's data, approves a test student, receives registration emails; removal blocks access immediately.
+- Verification: main admin unaffected; promoted supervisor uses existing credentials and sees full admin access; demotion removes powers immediately while preserving supervisor profile/students/projects; invited co-admin sees only own institution's data, approves a test student, receives registration emails.
 - Note: `.bolt/prompt` governs stack choices (lucide-react icons, no new UI packages unless necessary).
 
 ### Firebase Cloud Functions (deployed set)
@@ -69,3 +73,4 @@ Plan details:
 - Whether investor-facing generic pages not being role-locked is intentional — unconfirmed.
 - Whether the blocked test email corresponds to a ghost account — resolvable via sign-in, password reset, or Firebase Console.
 - New-notification email copy assumed to follow existing style with Arabic/English support.
+- Promotion/demotion UI placement assumed within existing users-list actions; exact UX for distinguishing promoted vs invited co-admins not yet specified.
