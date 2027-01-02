@@ -7,7 +7,7 @@
 - Arabic-language interface (with English locale files for i18n); gender-inclusive UI copy, defaults, and imagery.
 - Email notification system for key events; correct site domain in email links is "myprojectplatform.com".
 - KFUPM single sign-on integration exists (SAML-based).
-- Institution admin model: a school account IS the institution admin; everything (students, supervisors, approvals) hangs off that single account's ID. No co-admin support exists.
+- Institution model: originally a school account WAS the institution admin; co-admin support planned so multiple accounts can link to one institution identity (e.g., جامعة جدة).
 
 ## Brand personality & voice
 
@@ -30,24 +30,27 @@
 - Registration validates data and analyzes role before creating the auth account; no schoolId required for investors.
 - Registration errors map Firebase auth codes to translated messages via locale files; unexpected errors fall back to generic text.
 - Ghost-account scenario: an email registered in Firebase Auth stays reserved until sign-in, password reset, or admin deletion of the auth record in Firebase Console.
-- Deployment on Netlify behind a secrets-scan env var; Cloud Function changes require separate redeployment.
-- One admin per institution is the current architectural assumption; user-management and approval flows key off the logged-in school account's own ID.
+- Deployment on Netlify behind a secrets-scan env var; Cloud Function / security-rule changes require separate redeployment.
 
-### Approved plan: Co-admin support (institutions, e.g. جامعة جدة) — pending implementation
+### Approved plan: Co-admin support — CONFIRMED, pending implementation
 
-- Introduce a separate institution identity distinct from the main admin's login; co-admin accounts are created and linked to that institution.
-- New admin screen inside the institution's user-management page: main admin adds co-admins by name/email (invite/set-password flow) and can view/remove co-admins; removal never touches institution data.
-- Refactor all screens that resolve "your institution" via the logged-in account's own ID (Students & Supervisors, reports, investor requests, gallery, entrepreneurship/IP) to use the account's linked institution, so co-admins see identical data.
-- Notifications (new registration requests, investor requests) sent to main admin AND co-admins — email system already supports multiple recipients.
-- Approval actions work identically from either account.
-- Security rules updated from "is this account the institution" to "is this account linked to that institution" — co-admins access only their institution; platform admin keeps superuser access.
-- Adding co-admins: main institution admin from their panel; platform admin as fallback from existing user-management screen.
-- Verification criteria: main admin unaffected; co-admin sees same institution's data, approves pending students, receives registration emails; co-admin sees only own institution; removal revokes access immediately.
-- Implementation note: `.bolt/prompt` governs stack choices (lucide-react icons, no new UI packages unless necessary).
+User confirmed the two open scope questions:
+- Co-admin rights: **FULL parity** with the main institution admin (students, supervisors, approvals, investor requests, gallery, reports, entrepreneurship/IP, customization).
+- Who can add co-admins: **both the platform admin and the main institution admin**.
+
+Plan details:
+- Separate institution identity distinct from the main admin's login; co-admin accounts created and linked to that institution.
+- Main admin's user-management page gets a "Co-admins" section: add by name/email (invite/set-password email flow), view, remove; removal never touches institution data and revokes access immediately.
+- Platform admin adds/removes co-admins for any institution from the existing admin user-management screen (fallback path).
+- Refactor all screens resolving "your institution" via the logged-in account's own ID (Students & Supervisors, reports, investor requests, gallery, entrepreneurship/IP, project visibility) to use the account's linked institution.
+- Registration/investor-request notification emails go to main admin AND all co-admins (email system supports multiple recipients).
+- Security rules change from "is this account the institution" to "is this account linked to that institution"; co-admins access only their institution; platform admin keeps superuser access. Rules deployment required separately from app publish.
+- Verification: main admin unaffected; co-admin sees only own institution's data, approves a test student, receives registration emails; removal blocks access immediately.
+- Note: `.bolt/prompt` governs stack choices (lucide-react icons, no new UI packages unless necessary).
 
 ### Firebase Cloud Functions (deployed set)
 
-- `sendNotificationEmail` — callable function sending ALL notification emails; new types (`team_member_added`, `project_approved`) are handled inside it. Requires redeployment.
+- `sendNotificationEmail` — callable function sending ALL notification emails; new types (`team_member_added`, `project_approved`) handled inside it. Requires redeployment for changes.
 - `deleteUserAccount`, `bulkDeleteUserAccounts` — user deletion (single/bulk).
 - `samlAcs`, `samlMetadata`, `initKfupmSso` — KFUPM SSO/SAML flow.
 
@@ -62,8 +65,6 @@
 
 ## Open questions & assumptions
 
-- Co-admin rights scope: assumed FULL parity with main admin — awaiting user confirmation (alternative: view-only/restricted).
-- Who adds co-admins: proposed main admin + platform admin as fallback — awaiting user confirmation.
 - Assumption: the one-time default-image cleanup was the only retroactive data change needed.
 - Whether investor-facing generic pages not being role-locked is intentional — unconfirmed.
 - Whether the blocked test email corresponds to a ghost account — resolvable via sign-in, password reset, or Firebase Console.
