@@ -37,6 +37,14 @@
 - Security rules must change from ID-equality to "account linked to that institution"; per-institution isolation preserved, platform admin stays superuser; rules deploy separately from app publish.
 - Notifications: registration/investor-request emails go to main admin + promoted admins (email system supports multiple recipients).
 
+### Firestore rules migration — LIVE RULES ARE FULLY OPEN
+
+- Current deployed Firestore rules are test-mode: `allow read, write: if true` for all documents — the entire database is publicly readable/writable.
+- User expressed strong concern that updating rules is risky; response explained the open rules are the actual risk, publishing rules is the fix, and rollback is instant (republish saved old rules).
+- Agreed safe rollout plan: publish at a quiet time; smoke-test as platform admin, institution admin, supervisor, and student (students list, project page, gallery); most likely failure symptom is empty data/permission errors, not data loss; if a screen breaks, patch rules for that one path only.
+- Caveat acknowledged: legacy code paths that relied on open rules may surface errors after tightening.
+- Rules publish and Netlify app publish should go live together.
+
 ### Firebase Cloud Functions (deployed set)
 
 - `sendNotificationEmail` — all notification emails; types include pending registration, activation, new project, new chat message (throttled once/day per project), team member added, project approved/activated (emails team + supervisor).
@@ -45,8 +53,10 @@
 
 ## Open questions & assumptions
 
+- User has not yet approved publishing the tightened Firestore rules — awaiting their go-ahead.
 - Whether investor-facing generic pages not being role-locked is intentional — unconfirmed.
 - Whether the blocked test email corresponds to a ghost account — resolvable via sign-in, password reset, or Firebase Console.
 - New-notification email copy assumed to follow existing style with Arabic/English support.
 - Exact UX for the promote/demote action assumed as a row action in the users list; not yet visually specified.
 - Assumption: the one-time default-image cleanup was the only retroactive data change needed.
+- Unknown which (if any) legacy screens rely on the fully open rules; will surface only after tightening.
