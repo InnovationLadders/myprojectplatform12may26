@@ -8,6 +8,7 @@
 - Email notification system for key events; correct site domain in email links is "myprojectplatform.com"; pending-activation support link points to `sales@innovationladders.com`.
 - KFUPM single sign-on integration exists (SAML-based).
 - Institution model: institution is its own identity, distinct from any single account; multiple accounts can link to one institution.
+- Intellectual Property feature is active, not a leftover: sidebar links (supervisors/students), landing-page link, students submit projects to IP from project detail pages; admins review via companion "IP Submissions" screen.
 
 ## Brand personality & voice
 
@@ -31,19 +32,21 @@
 ### Co-admin scope — REDUCED per user decision
 
 - User chose **promotion-only** path: role change from supervisor to institution admin via the users list, performed by the platform admin or the institution admin (same institution only).
-- Dropped for now: invite-new-co-admin-by-email flow and dedicated "Co-admins" management section; can be layered on this foundation later.
-- Promotion keeps the person's email/password/identity; demotion ("return to supervisor") revokes admin access immediately while preserving their supervisor profile, students, and projects.
-- Required enabling change: app must resolve "your institution" from an account-to-institution link instead of "account ID == institution ID" (original admin accounts resolve to themselves, so unchanged behavior). Affected screens: students & supervisors list, reports, investor requests, gallery, entrepreneurship/IP.
+- Dropped for now: invite-new-co-admin-by-email flow and dedicated "Co-admins" management section; can be layered on later.
+- Promotion keeps the person's email/password/identity; demotion revokes admin access immediately while preserving their supervisor profile, students, and projects.
+- Required enabling change: app resolves "your institution" from an account-to-institution link instead of "account ID == institution ID" (original admin accounts resolve to themselves). Affected screens: students & supervisors list, reports, investor requests, gallery, entrepreneurship/IP.
 - Security rules must change from ID-equality to "account linked to that institution"; per-institution isolation preserved, platform admin stays superuser; rules deploy separately from app publish.
 - Notifications: registration/investor-request emails go to main admin + promoted admins (email system supports multiple recipients).
 
 ### Firestore rules migration — LIVE RULES ARE FULLY OPEN
 
 - Current deployed Firestore rules are test-mode: `allow read, write: if true` for all documents — the entire database is publicly readable/writable.
-- User expressed strong concern that updating rules is risky; response explained the open rules are the actual risk, publishing rules is the fix, and rollback is instant (republish saved old rules).
-- Agreed safe rollout plan: publish at a quiet time; smoke-test as platform admin, institution admin, supervisor, and student (students list, project page, gallery); most likely failure symptom is empty data/permission errors, not data loss; if a screen breaks, patch rules for that one path only.
-- Caveat acknowledged: legacy code paths that relied on open rules may surface errors after tightening.
+- Agreed safe rollout plan: publish at a quiet time; smoke-test per role (students list, project page, gallery); likely failure symptom is empty data/permission errors, not data loss; patch per-path if needed.
+- Caveat: legacy code paths that relied on open rules may surface errors after tightening; unknown which — surfaces only after tightening.
 - Rules publish and Netlify app publish should go live together.
+- **IP collection gap (new):** Intellectual Property data has no section in the rules file at all — with today's open rules it should work, so the observed permission error is likely a missing composite index misreported as a generic failure (teacher view needs a two-field index, creatable via the error's Firebase console link). If rules tighten as-is, IP pages go from "errors" to hard-blocked for everyone.
+- Before publishing rules, must add an IP section: students read their own submissions, supervisors/institution admins read their students', admins see all, signed-in users can create submissions. Entrepreneurship submissions collection is in the same boat and needs the same addition.
+- Decision: keep the IP page — do not remove it.
 
 ### Firebase Cloud Functions (deployed set)
 
@@ -53,10 +56,10 @@
 
 ## Open questions & assumptions
 
-- User has not yet approved publishing the tightened Firestore rules — awaiting their go-ahead.
+- User has not yet approved publishing the tightened Firestore rules — awaiting go-ahead; pending additions: IP + Entrepreneurship submissions rules sections (prepared but awaiting approval / build-mode switch).
+- Whether the IP page still errors after rules fix — if so, create the missing Firestore index.
 - Whether investor-facing generic pages not being role-locked is intentional — unconfirmed.
 - Whether the blocked test email corresponds to a ghost account — resolvable via sign-in, password reset, or Firebase Console.
 - New-notification email copy assumed to follow existing style with Arabic/English support.
-- Exact UX for the promote/demote action assumed as a row action in the users list; not yet visually specified.
+- Promote/demote UX assumed as a row action in the users list; not yet visually specified.
 - Assumption: the one-time default-image cleanup was the only retroactive data change needed.
-- Unknown which (if any) legacy screens rely on the fully open rules; will surface only after tightening.
