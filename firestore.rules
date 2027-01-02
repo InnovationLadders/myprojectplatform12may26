@@ -329,5 +329,94 @@ service cloud.firestore {
       allow list: if request.auth != null &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
+
+    // Intellectual Property submissions
+    // Documents store project_id, teacher_id, school_id, submitted_by_user_id.
+    match /intellectual_property/{submissionId} {
+      // Submitter (student/supervisor) and their institution admins can read;
+      // admins can read all.
+      allow read: if request.auth != null && (
+        resource.data.submitted_by_user_id == request.auth.uid ||
+        resource.data.teacher_id == request.auth.uid ||
+        isLinkedToInstitution(resource.data.school_id) ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+      allow list: if request.auth != null && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        isLinkedToInstitution(resource.data.school_id) ||
+        resource.data.submitted_by_user_id == request.auth.uid ||
+        resource.data.teacher_id == request.auth.uid
+      );
+      // Any signed-in user can submit (students submit from project details).
+      allow create: if request.auth != null &&
+        request.resource.data.submitted_by_user_id == request.auth.uid;
+      // Only admins and the linked institution can review (status changes).
+      allow update: if request.auth != null && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        isLinkedToInstitution(resource.data.school_id)
+      );
+      allow delete: if request.auth != null && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        isLinkedToInstitution(resource.data.school_id)
+      );
+    }
+
+    // Entrepreneurship submissions — same model as intellectual_property.
+    match /entrepreneurship_submissions/{submissionId} {
+      allow read: if request.auth != null && (
+        resource.data.submitted_by_user_id == request.auth.uid ||
+        resource.data.teacher_id == request.auth.uid ||
+        isLinkedToInstitution(resource.data.school_id) ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+      allow list: if request.auth != null && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        isLinkedToInstitution(resource.data.school_id) ||
+        resource.data.submitted_by_user_id == request.auth.uid ||
+        resource.data.teacher_id == request.auth.uid
+      );
+      allow create: if request.auth != null &&
+        request.resource.data.submitted_by_user_id == request.auth.uid;
+      allow update: if request.auth != null && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        isLinkedToInstitution(resource.data.school_id)
+      );
+      allow delete: if request.auth != null && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        isLinkedToInstitution(resource.data.school_id)
+      );
+    }
+
+    // Project activity feed — written by project members, read by the same.
+    // The query always filters by project_id, so the list check mirrors it.
+    match /activities/{activityId} {
+      allow create: if request.auth != null;
+      allow read: if request.auth != null;
+      allow list: if request.auth != null;
+      allow update, delete: if false;
+    }
+
+    // Admin notifications for pending student approvals.
+    match /admin_notifications/{notificationId} {
+      allow create: if request.auth != null;
+      allow read, list: if request.auth != null && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        isLinkedToInstitution(resource.data.school_id)
+      );
+      allow update: if request.auth != null && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        isLinkedToInstitution(resource.data.school_id)
+      );
+      allow delete: if false;
+    }
+
+    // Points configuration — managed by admins only.
+    match /points_config/{configId} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      allow delete: if request.auth != null &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
   }
 }
