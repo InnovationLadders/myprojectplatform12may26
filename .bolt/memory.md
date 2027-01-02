@@ -34,17 +34,18 @@
 - **Promotion-only** path: role change from supervisor to institution admin via the users list, by platform admin or same-institution institution admin. Invite-by-email and dedicated "Co-admins" section dropped for now.
 - Promotion keeps email/password/identity; demotion revokes admin access immediately while preserving supervisor profile, students, and projects.
 - Enabling change: "your institution" resolves via account-to-institution link, not ID equality. Affected screens: students & supervisors list, reports, investor requests, gallery, entrepreneurship/IP.
-- Security rules must use "account linked to that institution" instead of ID equality; per-institution isolation preserved; platform admin stays superuser.
+- Security rules use "account linked to that institution" instead of ID equality; per-institution isolation preserved; platform admin stays superuser.
 - Notifications: registration/investor-request emails go to main admin + promoted admins (multi-recipient supported).
 
-### Firestore rules — rewrite written, awaiting publish
+### Firestore rules — TIGHTENED RULES NOW LIVE; user-record admin gap patched
 
-- Live rules were fully open (`allow read, write: if true`) — whole DB publicly readable/writable.
-- Rules file has been updated and now covers **every collection**, including five that had none: IP submissions, Entrepreneurship submissions, activities, points_config, admin_notifications.
-  - IP & Entrepreneurship: students read their own submissions, supervisors their students', institution admins their institution's, admins all; approve/reject limited to admins/institution admins.
+- Rules were published (confirmed by live "Missing or insufficient permissions" errors replacing fully open access).
+- Rules cover **every collection**, including five that previously had none: IP submissions, Entrepreneurship submissions, activities, points_config, admin_notifications.
+  - IP & Entrepreneurship: students read own submissions, supervisors their students', institution admins their institution's, admins all; approve/reject limited to admins/institution admins.
   - Activities, admin notifications, points config: narrow access matching actual app usage.
-- Verification: zero uncovered collections; project compiles cleanly.
-- Rollout plan: publish rules in Firebase console and republish on Netlify together, at a quiet time; smoke-test per role (students list, project page, gallery); failure symptom likely empty data/permission errors, not data loss. Legacy code paths that relied on open rules may surface unknown errors after tightening.
+- Post-publish gap found and fixed in rules file: user delete from users page fell back from Cloud Function to direct browser write, but rules only let users edit their **own** profile — no admin write access to user records.
+  - Fix: platform admin can manage any user record (edit, approve, activate/deactivate, delete); institution admins can manage only users linked to their own institution. Typecheck/build pass; awaiting republish of this patch.
+  - Same gap also blocked admin editing and status changes on the users page.
 
 ### Firebase Cloud Functions (deployed set)
 
@@ -54,10 +55,12 @@
 
 ## Open questions & assumptions
 
-- User has approved the plan; awaiting actual publish of tightened rules in Firebase console + Netlify republish, then per-role smoke tests.
-- If IP page still errors after rules publish → create the missing two-field Firestore composite index via the error's console link.
+- User must republish the patched rules (adds admin write to user records) and retry the delete; verify it succeeds.
+- If other admin actions show permissions errors after republish, each error points to a specific rule to allow precisely.
+- If IP page still errors → create the missing two-field Firestore composite index via the error's console link.
 - Whether investor-facing generic pages not being role-locked is intentional — unconfirmed.
 - Whether the blocked test email corresponds to a ghost account — resolvable via sign-in, password reset, or Firebase Console.
 - New-notification email copy assumed to follow existing style with Arabic/English support.
 - Promote/demote UX assumed as a row action in the users list; not yet visually specified.
 - Assumption: the one-time default-image cleanup was the only retroactive data change needed.
+- Watch for legacy code paths that relied on open rules surfacing unknown errors now that rules are live.
