@@ -7,6 +7,7 @@
 - Arabic-language interface (with English locale files for i18n); gender-inclusive UI copy, defaults, and imagery.
 - Email notification system for key events; correct site domain in email links is "myprojectplatform.com".
 - KFUPM single sign-on integration exists (SAML-based).
+- Institution admin model: a school account IS the institution admin; everything (students, supervisors, approvals) hangs off that single account's ID. No co-admin support exists.
 
 ## Brand personality & voice
 
@@ -30,6 +31,8 @@
 - Registration errors map Firebase auth codes to translated messages via locale files; unexpected errors fall back to generic text.
 - Ghost-account scenario: an email registered in Firebase Auth stays reserved until sign-in, password reset, or admin deletion of the auth record in Firebase Console.
 - Deployment on Netlify behind a secrets-scan env var; fixes go live once set and republished. Cloud Function changes require separate redeployment.
+- One admin per institution confirmed as architectural: user-management screens and approval flows key off the logged-in school account's own ID. Registering a second person as "school" creates a new empty institution, not a co-admin. Shared-credential login is the only current workaround.
+- Possible future feature: co-admin support (linking a second account to the same institution) would touch account linking, user-list/approval screens, navigation, and database security rules — not yet built or requested.
 
 ### Firebase Cloud Functions (deployed set)
 
@@ -53,3 +56,4 @@
 - Whether investor-facing generic pages not being role-locked is intentional — unconfirmed.
 - Whether the blocked test email corresponds to a ghost account — resolvable via sign-in, password reset, or Firebase Console.
 - Exact email copy/language for the two new notifications assumed to follow existing email style with Arabic/English support.
+- Whether co-admin support is wanted for "جامعة جدة" (second admin identity, scope of rights: full vs. limited) — awaiting user decision; would be a real feature, not a toggle.
